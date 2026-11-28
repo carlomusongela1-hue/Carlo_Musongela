@@ -84,6 +84,15 @@ export function AdminPage() {
       }
 
       try {
+        // No stored session is the normal signed-out case, not an error.
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!isMounted) return;
+        if (!sessionData.session) {
+          setAdminState("signed-out");
+          return;
+        }
+
+        // A session exists: confirm it with the server before trusting it.
         const { data, error } = await supabase.auth.getUser();
         if (!isMounted) return;
 

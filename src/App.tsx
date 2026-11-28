@@ -95,13 +95,13 @@ function PublicPortfolio() {
   const profile = profileState.data ?? staticProfile;
   const serviceCards = serviceState.data;
 
-  // Supabase rows replace the CV copy once they load; on error the static copy stays.
+  // Published Supabase rows replace the CV copy; with none published (or on error) the CV copy stays.
   const jobs = useMemo(
-    () => (experienceState.source === "supabase" ? experienceState.data.map((r) => toJobView(r, lang, t)) : undefined),
+    () => (experienceState.source === "supabase" && experienceState.data.length ? experienceState.data.map((r) => toJobView(r, lang, t)) : undefined),
     [experienceState, lang, t],
   );
   const education = useMemo(
-    () => (formationState.source === "supabase" ? formationState.data.map((r) => toEducationView(r, lang, t)) : undefined),
+    () => (formationState.source === "supabase" && formationState.data.length ? formationState.data.map((r) => toEducationView(r, lang, t)) : undefined),
     [formationState, lang, t],
   );
   const skills = skillState.source === "supabase" && skillState.data.length ? skillState.data.map((s) => s.name) : undefined;

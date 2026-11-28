@@ -242,7 +242,7 @@ function Overview({ email, onOpen }: { email?: string; onOpen: (key: SectionKey)
             "Chaque texte a une version EN (base) et FR. Si la version FR est vide, le site affiche l'anglais.",
             "Le bouton œil publie ou dépublie un élément sans le supprimer.",
             "Les images et le CV sont stockés dans le bucket public « portfolio-public » de Supabase.",
-            "Quand Supabase répond, le site affiche uniquement ce qui est publié ici : une section sans contenu publié reste vide. Le contenu intégré au code ne sert que si Supabase est injoignable (ou, pour les compétences, si aucune n'est publiée).",
+            "Projets et services : le site affiche uniquement ce qui est publié ici. Expériences, formations et compétences : tant qu'aucun élément n'est publié, le site garde le contenu du CV intégré au code.",
           ].map((tip) => (
             <li key={tip} className="flex gap-2.5">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />

@@ -30,6 +30,24 @@ export function publicAssetUrl(path: string | null | undefined): string {
   return supabase.storage.from("portfolio-public").getPublicUrl(path).data.publicUrl;
 }
 
+type QueryResponse = { data: unknown; error: { code?: string; message: string } | null };
+
+/**
+ * Runs a select that includes the `translations` column. If the database predates the
+ * translations migration (Postgres error 42703, unknown column), it retries without it so
+ * the site keeps showing Supabase content, just without the French overrides.
+ */
+async function selectWithTranslations(columns: string, run: (cols: string) => PromiseLike<QueryResponse>): Promise<QueryResponse> {
+  const first = await run(columns);
+  if (first.error?.code === "42703" && /translations/.test(first.error.message)) {
+    if (import.meta.env.DEV) {
+      console.warn("[supabase] Colonne `translations` absente : appliquez migrations/20261118120000_add_content_translations.sql.");
+    }
+    return run(columns.replace(",translations", ""));
+  }
+  return first;
+}
+
 const projectStatus = {
   completed: "Completed",
   in_progress: "In Progress",
@@ -76,37 +94,44 @@ function toProject(row: ProjectRecord): Project {
 
 export async function getPublishedProjects(): Promise<PortfolioResult<Project[]>> {
   if (!isSupabaseConfigured || !supabase) return unavailable();
-  const { data, error } = await supabase
-    .from("projects")
-    .select("id,title,slug,short_description,long_description,category,status,client,duration,team_size,completed_date,technologies,cover_image_path,github_url,live_url,display_order,published_at,archived_at,created_at,updated_at,translations")
-    .not("published_at", "is", null)
-    .is("archived_at", null)
-    .order("display_order", { ascending: true })
-    .order("created_at", { ascending: false });
+  const client = supabase;
+  const { data, error } = await selectWithTranslations(
+    "id,title,slug,short_description,long_description,category,status,client,duration,team_size,completed_date,technologies,cover_image_path,github_url,live_url,display_order,published_at,archived_at,created_at,updated_at,translations",
+    (cols) =>
+      client
+        .from("projects")
+        .select(cols)
+        .not("published_at", "is", null)
+        .is("archived_at", null)
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+  );
   if (error) return queryFailure(error);
   return { data: (data as ProjectRecord[]).map(toProject), error: null };
 }
 
 export async function getPublicProfile(): Promise<PortfolioResult<ProfileRecord | null>> {
   if (!isSupabaseConfigured || !supabase) return unavailable();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id,display_name,headline,bio,location,languages,avatar_path,cv_path,github_url,linkedin_url,whatsapp_number,contact_email,is_public,created_at,updated_at,translations")
-    .eq("is_public", true)
-    .limit(1)
-    .maybeSingle();
+  const client = supabase;
+  const { data, error } = await selectWithTranslations(
+    "id,display_name,headline,bio,location,languages,avatar_path,cv_path,github_url,linkedin_url,whatsapp_number,contact_email,is_public,created_at,updated_at,translations",
+    (cols) => client.from("profiles").select(cols).eq("is_public", true).limit(1).maybeSingle(),
+  );
   if (error) return queryFailure(error);
   return { data: data as ProfileRecord | null, error: null };
 }
 
 async function getPublishedRows<T>(table: string, columns: string, orderColumn: string): Promise<PortfolioResult<T[]>> {
   if (!isSupabaseConfigured || !supabase) return unavailable();
-  const { data, error } = await supabase
-    .from(table)
-    .select(columns)
-    .not("published_at", "is", null)
-    .is("archived_at", null)
-    .order(orderColumn, { ascending: true });
+  const client = supabase;
+  const { data, error } = await selectWithTranslations(columns, (cols) =>
+    client
+      .from(table)
+      .select(cols)
+      .not("published_at", "is", null)
+      .is("archived_at", null)
+      .order(orderColumn, { ascending: true }),
+  );
   if (error) return queryFailure(error);
   return { data: data as T[], error: null };
 }
